@@ -2,7 +2,11 @@
 {% set icon_success = "<svg viewBox=\"0 0 512 512\" fill=\"currentColor\"><path d=\"M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z\"/></svg>" %}
 {% set icon_danger = "<svg viewBox=\"0 0 512 512\" fill=\"currentColor\"><path d=\"M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480H40c-14.3 0-27.6-7.7-34.7-20.1s-7.1-27.7 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24V296c0 13.3 10.7 24 24 24s24-10.7 24-24V184c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z\"/></svg>" %}
 {% set icon_error = "<svg viewBox=\"0 0 512 512\" fill=\"currentColor\"><path d=\"M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zm-24-336c0-13.3 10.7-24 24-24s24 10.7 24 24v120c0 13.3-10.7 24-24 24s-24-10.7-24-24V176zm24 216a32 32 0 1 1 0-64 32 32 0 1 1 0 64z\"/></svg>" %}
-<div class="notification {{ toast_type }} toast is-light is-flex is-align-items-flex-start">
+<div class="notification {{ toast_type }} toast is-light is-flex is-align-items-flex-start"
+     hx-get="/empty"
+     hx-trigger="animationend[animationName=='auto-dismiss']"
+     hx-target="this"
+     hx-swap="outerHTML swap:0.25s">
   <span class="icon mr-3">
     {% if toast_type == "is-info" || toast_type == "info" || toast_type == "i" %}
       {{ icon_info | safe }}
@@ -53,8 +57,14 @@
     background-color: var(--bulma-scheme-main, rgba(255, 255, 255, 0.95));
     color: var(--bulma-text, #111827);
     font-family: var(--bulma-family-primary, inherit);
-    animation: slide-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: 
+        slide-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+        auto-dismiss 0.1s linear 3s forwards;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .toast.htmx-swapping {
+    animation: slide-out 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
   }
 
   .toast.is-info, .toast.info, .toast.i {
@@ -100,6 +110,11 @@
     opacity: 1;
   }
 
+  .toast:hover,
+  .toast:has(details[open]) {
+    animation-play-state: running, paused;
+  }
+
   .stdout {
     background-color: var(--bulma-code-background, var(--bulma-pre-background, #18181b));
     color: white;
@@ -125,6 +140,23 @@
 
     to {
       transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-out {
+    from {
+      transform: translateX(0) scale(1);
+      opacity: 1;
+    }
+    to {
+      transform: translateX(100%) scale(0.95);
+      opacity: 0;
+    }
+  }
+
+  @keyframes auto-dismiss {
+    to {
       opacity: 1;
     }
   }
