@@ -98,7 +98,7 @@ struct AppState {
 #[template(path = "components/toast.html")]
 struct ToastTemplate<'a> {
     message: &'a str,
-    toast_type: &'a str, // "is-success", "is-danger"
+    toast_type: &'a str, // "is-info", "is-success", "is-danger", "is-error"
     stdout: &'a str,
 }
 

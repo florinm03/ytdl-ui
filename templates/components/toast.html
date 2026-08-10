@@ -1,14 +1,32 @@
-<div class="notification {{ toast_type }} toast">
-  <div>
-    {{ message }}
+{% set icon_info = "<svg viewBox=\"0 0 512 512\" fill=\"currentColor\"><path d=\"M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336h24V240h-24c-13.3 0-24-10.7-24-24s10.7-24 24-24h48c13.3 0 24 10.7 24 24v120h24c13.3 0 24 10.7 24 24s-10.7 24-24 24H216c-13.3 0-24-10.7-24-24s10.7-24 24-24zm40-144a32 32 0 1 1 0-64 32 32 0 1 1 0 64z\"/></svg>" %}
+{% set icon_success = "<svg viewBox=\"0 0 512 512\" fill=\"currentColor\"><path d=\"M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z\"/></svg>" %}
+{% set icon_danger = "<svg viewBox=\"0 0 512 512\" fill=\"currentColor\"><path d=\"M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480H40c-14.3 0-27.6-7.7-34.7-20.1s-7.1-27.7 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24V296c0 13.3 10.7 24 24 24s24-10.7 24-24V184c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z\"/></svg>" %}
+{% set icon_error = "<svg viewBox=\"0 0 512 512\" fill=\"currentColor\"><path d=\"M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zm-24-336c0-13.3 10.7-24 24-24s24 10.7 24 24v120c0 13.3-10.7 24-24 24s-24-10.7-24-24V176zm24 216a32 32 0 1 1 0-64 32 32 0 1 1 0 64z\"/></svg>" %}
+<div class="notification {{ toast_type }} toast is-light is-flex is-align-items-flex-start">
+  <span class="icon mr-3">
+    {% if toast_type == "is-info" || toast_type == "info" || toast_type == "i" %}
+      {{ icon_info | safe }}
+    {% else if toast_type == "is-success" || toast_type == "success" %}
+      {{ icon_success | safe }}
+    {% else if toast_type == "is-danger" || toast_type == "danger" %}
+      {{ icon_danger | safe }}
+    {% else if toast_type == "is-error" || toast_type == "error" %}
+      {{ icon_error | safe }}
+    {% endif %}
+  </span>
+  <div class="is-flex-grow-1 mr-5">
+    <div class="has-text-weight-semibold">{{ message }}</div>
     {% if stdout.is_empty() == false %}
-      <details>
-        <summary style="font-weight: bold; cursor: pointer;">Show details</summary>
-        <p class="stdout">{{ stdout }}</p>
+      <details class="mt-2">
+        <summary class="has-text-weight-bold">Show details</summary>
+        <p class="stdout mt-1">{{ stdout }}</p>
       </details>
     {% endif %}
   </div>
-  <button hx-get="/empty" hx-target="closest .toast" hx-swap="outerHTML">×</button>
+  <button class="delete"
+          hx-get="/empty"
+          hx-target="closest .toast"
+          hx-swap="outerHTML"></button>
 </div>
 <style>
   #toast-container {
@@ -18,31 +36,95 @@
     z-index: 9999;
     display: flex;
     flex-direction: column;
+    gap: 0.5rem;
     pointer-events: none;
   }
 
   .toast {
     pointer-events: auto;
     margin-bottom: 0.5rem;
-    min-width: 240px;
-    animation: slide-in 0.2s ease-out;
+    min-width: 320px;
+    padding: 0.875rem 1rem;
+    border-radius: var(--bulma-radius-large, 0.75rem);
+    box-shadow: var(--bulma-shadow, 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04));
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--bulma-border, rgba(228, 228, 231, 0.6));
+    background-color: var(--bulma-scheme-main, rgba(255, 255, 255, 0.95));
+    color: var(--bulma-text, #111827);
+    font-family: var(--bulma-family-primary, inherit);
+    animation: slide-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .toast.is-info, .toast.info, .toast.i {
+    background-color: var(--bulma-info-light, hsl(var(--bulma-info-h, 207), var(--bulma-info-s, 90%), 96%));
+    border-color: var(--bulma-info-border, hsl(var(--bulma-info-h, 207), var(--bulma-info-s, 90%), 85%));
+    color: var(--bulma-info-dark, hsl(var(--bulma-info-h, 207), var(--bulma-info-s, 90%), 30%));
+  }
+
+  .toast.is-success, .toast.success {
+    background-color: var(--bulma-success-light, hsl(var(--bulma-success-h, 141), var(--bulma-success-s, 71%), 96%));
+    border-color: var(--bulma-success-border, hsl(var(--bulma-success-h, 141), var(--bulma-success-s, 71%), 85%));
+    color: var(--bulma-success-dark, hsl(var(--bulma-success-h, 141), var(--bulma-success-s, 71%), 25%));
+  }
+
+  .toast.is-danger, .toast.danger, .toast.is-error, .toast.error {
+    background-color: var(--bulma-danger-light, hsl(var(--bulma-danger-h, 348), var(--bulma-danger-s, 86%), 96%));
+    border-color: var(--bulma-danger-border, hsl(var(--bulma-danger-h, 348), var(--bulma-danger-s, 86%), 85%));
+    color: var(--bulma-danger-dark, hsl(var(--bulma-danger-h, 348), var(--bulma-danger-s, 86%), 30%));
+  }
+
+  .toast .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .toast .icon svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .toast summary {
+    cursor: pointer;
+    font-size: 0.8125rem;
+    opacity: 0.8;
+    user-select: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .toast summary:hover {
+    opacity: 1;
   }
 
   .stdout {
-    background-color: black;
+    background-color: var(--bulma-code-background, var(--bulma-pre-background, #18181b));
     color: white;
-    padding: 0.5rem;
-    border-radius: 0.5rem;
+    font-family: var(--bulma-family-code, var(--bulma-family-monospace, monospace));
+    font-size: 0.8125rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--bulma-radius, 0.5rem);
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .toast .delete {
+    border-radius: 9999px;
+    transition: background-color 0.15s ease, opacity 0.15s ease;
   }
 
   @keyframes slide-in {
     from {
-      transform: translateX(100%);
+      transform: translateY(-8px) scale(0.96);
       opacity: 0;
     }
 
     to {
-      transform: translateX(0);
+      transform: translateY(0) scale(1);
       opacity: 1;
     }
   }
