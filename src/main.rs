@@ -232,6 +232,11 @@ async fn download(state: State<AppState>, Form(form): Form<DownloadRequest>) {
     let elapsed = start.elapsed();
 
     debug!("Download took: {:.2?}", elapsed);
+
+    let state_clone = state.clone();
+    tokio::spawn(async move {
+        post_install(&state_clone).await;
+    });
 }
 
 async fn get_settings(State(state): State<AppState>) -> Html<String> {
@@ -279,5 +284,61 @@ fn send_toast(state: &AppState, message: &str, toast_type: &str, stdout: &str) {
             }
         }
         Err(e) => error!("failed to render toast template: {e}"),
+    }
+}
+
+async fn post_install(state: &AppState) {
+    let path_script = match env::var("POST_INSTALL_SCRIPT") {
+        Ok(path) if !path.is_empty() => path,
+        _ => {
+            info!("No POST_INSTALL_SCRIPT configured, skipping.");
+            return;
+        }
+    };
+
+    if !tokio::fs::try_exists(&path_script).await.unwrap_or(false) {
+        error!("POST_INSTALL_SCRIPT path does not exist: {path_script}");
+        send_toast(
+            state,
+            "Post-install script path is misconfigured",
+            "is-danger",
+            "",
+        );
+        return;
+    }
+
+    info!("Running post-install script: {path_script}");
+
+    let output = Command::new("sh")
+        .arg("-c")
+        .arg(&path_script)
+        .output()
+        .await;
+
+    match output {
+        Ok(out) if out.status.success() => {
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            info!("Post-install script succeeded: {stdout}");
+            send_toast(
+                state,
+                "Post-install script completed",
+                "is-success",
+                &stdout,
+            );
+        }
+        Ok(out) => {
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            error!("Post-install script failed: {stderr}");
+            send_toast(state, "Post-install script failed", "is-danger", &stderr);
+        }
+        Err(e) => {
+            error!("Failed to execute post-install process: {e}");
+            send_toast(
+                state,
+                "Failed to run post-install script",
+                "is-danger",
+                &e.to_string(),
+            );
+        }
     }
 }
