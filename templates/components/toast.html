@@ -1,7 +1,15 @@
-<div class="notification {{ toast_type }} toast" hx-get="/empty" hx-trigger="load delay:3s" hx-swap="outerHTML">
-  {{ message }}
+<div class="notification {{ toast_type }} toast">
+  <div>
+    {{ message }}
+    {% if stdout.is_empty() == false %}
+      <details>
+        <summary style="font-weight: bold; cursor: pointer;">Show details</summary>
+        <p class="stdout">{{ stdout }}</p>
+      </details>
+    {% endif %}
+  </div>
+  <button hx-get="/empty" hx-target="closest .toast" hx-swap="outerHTML">×</button>
 </div>
-
 <style>
   #toast-container {
     position: fixed;
@@ -18,6 +26,13 @@
     margin-bottom: 0.5rem;
     min-width: 240px;
     animation: slide-in 0.2s ease-out;
+  }
+
+  .stdout {
+    background-color: black;
+    color: white;
+    padding: 0.5rem;
+    border-radius: 0.5rem;
   }
 
   @keyframes slide-in {

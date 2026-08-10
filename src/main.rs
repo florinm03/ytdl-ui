@@ -99,6 +99,7 @@ struct AppState {
 struct ToastTemplate<'a> {
     message: &'a str,
     toast_type: &'a str, // "is-success", "is-danger"
+    stdout: &'a str,
 }
 
 #[tokio::main]
@@ -184,14 +185,14 @@ async fn download(state: State<AppState>, Form(form): Form<DownloadRequest>) {
     let download_url = env::var("DOWNLOAD_URL").expect("DOWNLOAD_URL must be set");
     if tokio::fs::try_exists(&download_url).await.unwrap_or(false) == false {
         error!("DOWNLOAD_URL path does not exist: {download_url}");
-        send_toast(&state, "Download path is misconfigured", "is-danger");
+        send_toast(&state, "Download path is misconfigured", "is-danger", "");
         return;
     }
 
     let archive = env::var("DOWNLOAD_ARCHIVE").expect("DOWNLOAD_ARCHIVE must be set");
     if tokio::fs::try_exists(&archive).await.unwrap_or(false) == false {
         error!("DOWNLOAD_ARCHIVE path does not exist: {archive}");
-        send_toast(&state, "Download archive is misconfigured", "is-danger");
+        send_toast(&state, "Download archive is misconfigured", "is-danger", "");
         return;
     }
 
@@ -222,11 +223,11 @@ async fn download(state: State<AppState>, Form(form): Form<DownloadRequest>) {
 
     if download.status.success() {
         info!("download succeeded: {url}");
-        send_toast(&state, "Download finished", "is-success");
+        send_toast(&state, "Download finished", "is-success", &stdout);
     } else {
         let stderr = String::from_utf8_lossy(&download.stderr);
         error!("yt-dlp failed for {url}: {stderr}");
-        send_toast(&state, "Download failed", "is-danger");
+        send_toast(&state, "Download failed", "is-danger", &stderr);
     }
     let elapsed = start.elapsed();
 
@@ -265,10 +266,11 @@ async fn sse_handler(
     Sse::new(stream)
 }
 
-fn send_toast(state: &AppState, message: &str, toast_type: &str) {
+fn send_toast(state: &AppState, message: &str, toast_type: &str, stdout: &str) {
     let toast = ToastTemplate {
         message,
         toast_type,
+        stdout,
     };
     match toast.render() {
         Ok(html) => {
