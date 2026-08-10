@@ -20,10 +20,13 @@ Minimal UI for searching and downloading via yt-dlp. (Only for content you legal
 Retrieve static assets locally to ensure zero third-party CDN pingbacks or external network reliance:
 
 ```bash
-# Provision htmx
+# htmx
 curl -o static/htmx.min.js https://cdn.jsdelivr.net/npm/htmx.org@2.0.10/dist/htmx.min.js
 
-# Provision Bulma CSS
+# Bulma CSS
 curl -o static/bulma.min.css https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css
+
+# SSE
+curl -L -o static/sse.js https://unpkg.com/htmx-ext-sse@2.2.1/sse.js
 ```
 

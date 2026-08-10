@@ -2,16 +2,23 @@ use askama::Template;
 use axum::{
     Router,
     extract::{Form, State},
-    response::Html,
+    response::{
+        Html,
+        sse::{Event, Sse},
+    },
     routing::{get, post},
 };
+use futures::stream::Stream;
+use log::{debug, error, info};
 use serde::Deserialize;
 use std::{
+    convert::Infallible,
     env,
     sync::{Arc, RwLock},
     time::Instant,
 };
-use tokio::process::Command;
+use tokio::{process::Command, sync::broadcast};
+use tokio_stream::{StreamExt, wrappers::BroadcastStream};
 use tower_http::services::ServeDir;
 
 mod helpers;
@@ -82,25 +89,39 @@ struct Settings {
 }
 
 #[derive(Clone)]
-struct AppStateSettings {
+struct AppState {
     settings: Arc<RwLock<Settings>>,
+    tx: broadcast::Sender<String>, // for toast HTML
+}
+
+#[derive(Template)]
+#[template(path = "components/toast.html")]
+struct ToastTemplate<'a> {
+    message: &'a str,
+    toast_type: &'a str, // "is-success", "is-danger"
 }
 
 #[tokio::main]
 async fn main() {
     dotenvy::dotenv().expect("loading the .env failed");
+    env_logger::init();
 
-    let state_settings = AppStateSettings {
+    let (tx, _rx) = broadcast::channel(16);
+
+    let state_settings = AppState {
         settings: Arc::new(RwLock::new(Settings {
             search_results_count: 5,
         })),
+        tx,
     };
 
     let app = Router::new()
         .route("/", get(index))
+        .route("/empty", get(empty))
         .route("/search", post(search))
         .route("/download", post(download))
         .route("/settings", get(get_settings).post(save_settings))
+        .route("/events", get(sse_handler))
         .nest_service("/static", ServeDir::new("static"))
         .with_state(state_settings);
 
@@ -109,7 +130,7 @@ async fn main() {
     let addr = format!("{host}:{port}");
 
     let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
-    println!("listening on {}", listener.local_addr().unwrap());
+    info!("listening on {}", listener.local_addr().unwrap());
 
     axum::serve(listener, app).await.unwrap();
 }
@@ -118,15 +139,16 @@ async fn index() -> Html<String> {
     Html(IndexTemplate.render().unwrap())
 }
 
-async fn search(
-    State(state): State<AppStateSettings>,
-    Form(form): Form<SearchInput>,
-) -> Html<String> {
-    println!("Search input:{} ", form.query.clone());
+async fn empty() -> &'static str {
+    ""
+}
+
+async fn search(State(state): State<AppState>, Form(form): Form<SearchInput>) -> Html<String> {
+    info!("Search input:{} ", form.query.clone());
 
     let results_count = state.settings.read().unwrap().search_results_count;
     let search_input = if form.query.contains("youtube.com") || form.query.contains("youtu.be") {
-        println!("youtube.com");
+        info!("youtube.com link entered.");
         form.query.clone()
     } else {
         format!("ytsearch{}:{}", results_count, form.query)
@@ -154,20 +176,24 @@ async fn search(
     Html(template.render().unwrap())
 }
 
-async fn download(Form(form): Form<DownloadRequest>) {
+async fn download(state: State<AppState>, Form(form): Form<DownloadRequest>) {
     let start = Instant::now();
-
     let url = form.url;
-    println!("Downloading this url: {}", url);
+    debug!("Downloading this url: {}", url);
+
     let download_url = env::var("DOWNLOAD_URL").expect("DOWNLOAD_URL must be set");
-    tokio::fs::try_exists(download_url.clone())
-        .await
-        .expect("DOWNLOAD_URL is not valid");
+    if tokio::fs::try_exists(&download_url).await.unwrap_or(false) == false {
+        error!("DOWNLOAD_URL path does not exist: {download_url}");
+        send_toast(&state, "Download path is misconfigured", "is-danger");
+        return;
+    }
 
     let archive = env::var("DOWNLOAD_ARCHIVE").expect("DOWNLOAD_ARCHIVE must be set");
-    tokio::fs::try_exists(archive.clone())
-        .await
-        .expect("DOWNLOAD_ARCHIVE is not valid");
+    if tokio::fs::try_exists(&archive).await.unwrap_or(false) == false {
+        error!("DOWNLOAD_ARCHIVE path does not exist: {archive}");
+        send_toast(&state, "Download archive is misconfigured", "is-danger");
+        return;
+    }
 
     let download = Command::new("yt-dlp")
         .args(&[
@@ -192,18 +218,22 @@ async fn download(Form(form): Form<DownloadRequest>) {
         .unwrap();
 
     let stdout = String::from_utf8_lossy(&download.stdout);
-    println!("{}", stdout);
+    debug!("{}", stdout);
 
     if download.status.success() {
-        println!("Success");
+        info!("download succeeded: {url}");
+        send_toast(&state, "Download finished", "is-success");
     } else {
-        println!("nope");
+        let stderr = String::from_utf8_lossy(&download.stderr);
+        error!("yt-dlp failed for {url}: {stderr}");
+        send_toast(&state, "Download failed", "is-danger");
     }
     let elapsed = start.elapsed();
-    println!("Download took: {:.2?}", elapsed);
+
+    debug!("Download took: {:.2?}", elapsed);
 }
 
-async fn get_settings(State(state): State<AppStateSettings>) -> Html<String> {
+async fn get_settings(State(state): State<AppState>) -> Html<String> {
     let current_settings = state.settings.read().unwrap().clone();
 
     let template = SettingsTemplate {
@@ -213,14 +243,40 @@ async fn get_settings(State(state): State<AppStateSettings>) -> Html<String> {
     Html(template.render().unwrap())
 }
 async fn save_settings(
-    State(state): State<AppStateSettings>,
+    State(state): State<AppState>,
     Form(form): Form<Settings>,
 ) -> Html<&'static str> {
     let mut settings = state.settings.write().unwrap();
     settings.search_results_count = form.search_results_count;
 
-    println!("Updated setting: {}", settings.search_results_count);
-
+    debug!("Updated setting: {}", settings.search_results_count);
     // empty div, otherwise it won't close :/
     Html(r#"<div id="settings-modal"></div>"#)
 }
+
+async fn sse_handler(
+    State(state): State<AppState>,
+) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
+    let rx = state.tx.subscribe();
+    let stream = BroadcastStream::new(rx).filter_map(|msg| {
+        msg.ok()
+            .map(|html| Ok(Event::default().event("toast").data(html)))
+    });
+    Sse::new(stream)
+}
+
+fn send_toast(state: &AppState, message: &str, toast_type: &str) {
+    let toast = ToastTemplate {
+        message,
+        toast_type,
+    };
+    match toast.render() {
+        Ok(html) => {
+            if state.tx.send(html).is_err() {
+                debug!("no active SSE listeners for toast: {message}");
+            }
+        }
+        Err(e) => error!("failed to render toast template: {e}"),
+    }
+}
+
