@@ -4,6 +4,8 @@
 
 Minimal UI for searching and downloading via yt-dlp. (Only for content you legally own, obviously...) Built with the holy trinity of web performance: **Axum**, **htmx**, and **Askama**. It delivers 100% Rust-native performance without the bloat of modern npm dependency hell.
 
+![Homepage](pictures/Home.png)
+
 ---
 ## The Stack of the Gods
 
@@ -19,9 +21,9 @@ Retrieve static assets locally to ensure zero third-party CDN pingbacks or exter
 
 ```bash
 # Provision htmx
-curl -o static/htmx.min.js [https://cdn.jsdelivr.net/npm/htmx.org@2.0.10/dist/htmx.min.js](https://cdn.jsdelivr.net/npm/htmx.org@2.0.10/dist/htmx.min.js)
+curl -o static/htmx.min.js https://cdn.jsdelivr.net/npm/htmx.org@2.0.10/dist/htmx.min.js
 
 # Provision Bulma CSS
-curl -o static/bulma.min.css [https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css](https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css)
+curl -o static/bulma.min.css https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css
 ```
 
