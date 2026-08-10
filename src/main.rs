@@ -279,4 +279,3 @@ fn send_toast(state: &AppState, message: &str, toast_type: &str) {
         Err(e) => error!("failed to render toast template: {e}"),
     }
 }
-

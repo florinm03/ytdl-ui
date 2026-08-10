@@ -14,10 +14,9 @@
   </div>
 
   <div class="column is-flex is-align-items-center is-justify-content-center">
-    <button class="button" hx-post="/download" hx-vals='{"url": "{{ r.url() }}"}'>
+    <button class="button" hx-post="/download" hx-swap="none" hx-vals='{"url": "{{ r.url() }}"}'>
       Download
     </button>
-<!-- // TODO: add toast or confirmation, loader, to visualize the progress -->
   </div>
 
 </div>
