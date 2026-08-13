@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Send to Music Downloader",
+  "version": "1.0",
+  "description": "Opens YouTube video link in your local downloader app",
+  "permissions": [
+    "activeTab",
+    "contextMenus"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Send page to Downloader"
+  }
+}

@@ -1,7 +1,7 @@
 use askama::Template;
 use axum::{
     Router,
-    extract::{Form, State},
+    extract::{Form, Query, State},
     response::{
         Html,
         sse::{Event, Sse},
@@ -23,9 +23,16 @@ use tower_http::services::ServeDir;
 
 mod helpers;
 
+#[derive(Deserialize)]
+struct IndexQuery {
+    q: Option<String>,
+}
+
 #[derive(Template)]
 #[template(path = "index.html")]
-struct IndexTemplate;
+struct IndexTemplate {
+    query: String,
+}
 
 #[derive(Deserialize)]
 struct SearchInput {
@@ -136,8 +143,11 @@ async fn main() {
     axum::serve(listener, app).await.unwrap();
 }
 
-async fn index() -> Html<String> {
-    Html(IndexTemplate.render().unwrap())
+async fn index(Query(params): Query<IndexQuery>) -> Html<String> {
+    let template = IndexTemplate {
+        query: params.q.unwrap_or_default(),
+    };
+    Html(template.render().unwrap())
 }
 
 async fn empty() -> &'static str {
