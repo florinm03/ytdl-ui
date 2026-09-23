@@ -16,9 +16,34 @@
       <button class="button"
               hx-post="/download"
               hx-swap="none"
-              hx-vals='{"url": "{{ r.url() }}"}'>Download</button>
+              hx-vals='{"url": "{{ r.url() }}"}'
+              hx-indicator="this">Download</button>
     </div>
   </div>
 {% else %}
   <p>No results found.</p>
 {% endfor %}
+<style>
+.button.htmx-request {
+    color: transparent !important;
+    pointer-events: none;
+    position: relative;
+}
+.button.htmx-request::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 0.5em);
+    left: calc(50% - 0.5em);
+    width: 1em;
+    height: 1em;
+    border: 2px solid transparent;
+    border-radius: 290486px;
+    border-right-color: #fff;
+    border-top-color: #fff;
+    animation: spinAround 500ms infinite linear;
+}
+@keyframes spinAround {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(359deg); }
+}
+</style>
