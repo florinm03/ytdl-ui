@@ -15,9 +15,11 @@ Minimal UI for searching and downloading via yt-dlp. (Only for content you legal
 * **Bulma** — Pure CSS. Zero JavaScript runtime bloat.
 * **yt-dlp** — The engine under the hood.
 
-## Sovereign Setup Protocol
+## Setup
 
-Retrieve static assets locally to ensure zero third-party CDN pingbacks or external network reliance:
+First, create a `.env` file. See the `.env.example` file.
+
+Then, run the following commands to download the static assets:
 
 ```bash
 # htmx
