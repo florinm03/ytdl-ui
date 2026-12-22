@@ -79,13 +79,13 @@ impl SearchResult {
 }
 
 #[derive(Template)]
-#[template(path = "results.html")]
+#[template(path = "components/results/index.html")]
 struct ResultsTemplate {
     results: Vec<SearchResult>,
 }
 
 #[derive(Template)]
-#[template(path = "settings.html")]
+#[template(path = "components/settings/index.html")]
 struct SettingsTemplate {
     settings: Settings,
 }
@@ -102,7 +102,7 @@ struct AppState {
 }
 
 #[derive(Template)]
-#[template(path = "components/toast.html")]
+#[template(path = "components/toast/index.html")]
 struct ToastTemplate<'a> {
     message: &'a str,
     toast_type: &'a str, // "is-info", "is-success", "is-danger", "is-error"
@@ -130,7 +130,7 @@ async fn main() {
         .route("/download", post(download))
         .route("/settings", get(get_settings).post(save_settings))
         .route("/events", get(sse_handler))
-        .nest_service("/static", ServeDir::new("static"))
+        .nest_service("/static", ServeDir::new("frontend/static"))
         .with_state(state_settings);
 
     let host = env::var("HOST").expect("HOST must be set");
