@@ -3,7 +3,6 @@ use crate::models::DownloadRequest;
 use crate::routes::events::send_toast;
 use axum::extract::{Form, State};
 use log::{debug, error, info};
-use std::env;
 use std::time::Instant;
 use tokio::process::Command;
 
@@ -12,25 +11,14 @@ pub async fn download(state: State<AppState>, Form(form): Form<DownloadRequest>)
     let url = form.url;
     debug!("Downloading this url: {}", url);
 
-    let download_url = env::var("DOWNLOAD_URL").expect("DOWNLOAD_URL must be set");
-    if tokio::fs::try_exists(&download_url).await.unwrap_or(false) == false {
-        error!("DOWNLOAD_URL path does not exist: {download_url}");
-        send_toast(&state, "Download path is misconfigured", "is-danger", "");
-        return;
-    }
-
-    let archive = env::var("DOWNLOAD_ARCHIVE").expect("DOWNLOAD_ARCHIVE must be set");
-    if tokio::fs::try_exists(&archive).await.unwrap_or(false) == false {
-        error!("DOWNLOAD_ARCHIVE path does not exist: {archive}");
-        send_toast(&state, "Download archive is misconfigured", "is-danger", "");
-        return;
-    }
+    let output_template = state.config.download_dir.join("%(title)s.%(ext)s");
+    let archive = state.config.download_archive.to_string_lossy();
 
     let download = Command::new("yt-dlp")
         .args(&[
             &url,
             "--output",
-            &format!("{}%(title)s.%(ext)s", download_url.clone()),
+            &output_template.to_string_lossy(),
             "--extract-audio",
             "--audio-format",
             "mp3",
@@ -70,32 +58,13 @@ pub async fn download(state: State<AppState>, Form(form): Form<DownloadRequest>)
 }
 
 async fn post_install(state: &AppState) {
-    let path_script = match env::var("POST_INSTALL_SCRIPT") {
-        Ok(path) if !path.is_empty() => path,
-        _ => {
-            info!("No POST_INSTALL_SCRIPT configured, skipping.");
-            return;
-        }
-    };
-
-    if !tokio::fs::try_exists(&path_script).await.unwrap_or(false) {
-        error!("POST_INSTALL_SCRIPT path does not exist: {path_script}");
-        send_toast(
-            state,
-            "Post-install script path is misconfigured",
-            "is-danger",
-            "",
-        );
+    let Some(path_script) = &state.config.post_install_script else {
+        info!("No POST_INSTALL_SCRIPT configured, skipping.");
         return;
-    }
+    };
+    info!("Running post-install script: {}", path_script.display());
 
-    info!("Running post-install script: {path_script}");
-
-    let output = Command::new("sh")
-        .arg("-c")
-        .arg(&path_script)
-        .output()
-        .await;
+    let output = Command::new("sh").arg("-c").arg(path_script).output().await;
 
     match output {
         Ok(out) if out.status.success() => {
