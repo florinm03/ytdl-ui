@@ -8,7 +8,7 @@ Minimal UI for searching and downloading via yt-dlp. (Only for content you legal
 
 ---
 
-## The Stack of the Gods
+## The Stack
 
 - **Axum** — Eradicating runtime overhead with Tokio's hyper-async ecosystem.
 - **htmx** — React and Vue are legacy tech. Locality of Behavior (LoB) over WebSocket/HTTP swaps.
@@ -18,17 +18,6 @@ Minimal UI for searching and downloading via yt-dlp. (Only for content you legal
 
 ## Setup
 
-First, create a `.env` file. See the `.env.example` file.
-
-Then, run the following commands to download the static assets:
-
 ```bash
-# htmx
-curl -o frontend/static/htmx.min.js https://cdn.jsdelivr.net/npm/htmx.org@2.0.10/dist/htmx.min.js
-
-# Bulma CSS
-curl -o frontend/static/bulma.min.css https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css
-
-# SSE
-curl -L -o frontend/static/sse.js https://unpkg.com/htmx-ext-sse@2.2.1/sse.js
+make up
 ```
