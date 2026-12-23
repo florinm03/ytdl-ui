@@ -1,0 +1,200 @@
+<div
+  class="notification {{ toast_type }} toast is-light is-flex is-align-items-flex-start"
+  hx-get="/empty"
+  hx-trigger="animationend[animationName=='auto-dismiss']"
+  hx-target="this"
+  hx-swap="outerHTML swap:0.25s"
+>
+  <span class="icon mr-3">
+    {%
+      if toast_type == "is-info" || toast_type == "info" || toast_type == "i"
+    %}
+      {% include "icons/info.svg" %}
+    {% else if toast_type == "is-success" || toast_type == "success" %}
+      {% include "icons/success.svg" %}
+    {% else if toast_type == "is-danger" || toast_type == "danger" %}
+      {% include "icons/danger.svg" %}
+    {% else if toast_type == "is-error" || toast_type == "error" %}
+      {% include "icons/error.svg" %}
+    {% endif %}
+  </span>
+  <div class="is-flex-grow-1 mr-5">
+    <div class="has-text-weight-semibold">{{ message }}</div>
+    {% if stdout.is_empty() == false %}
+      <details class="mt-2">
+        <summary class="has-text-weight-bold">Show details</summary>
+        <p class="stdout mt-1">{{ stdout }}</p>
+      </details>
+    {% endif %}
+  </div>
+  <button
+    class="delete"
+    hx-get="/empty"
+    hx-target="closest .toast"
+    hx-swap="outerHTML"
+  >
+  </button>
+</div>
+<style>
+#toast-container {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  margin-bottom: 0.5rem;
+  min-width: 320px;
+  padding: 0.875rem 1rem;
+  border-radius: var(--bulma-radius-large, 0.75rem);
+  box-shadow: var(
+    --bulma-shadow,
+    0 10px 15px -3px rgba(0, 0, 0, 0.08),
+    0 4px 6px -4px rgba(0, 0, 0, 0.04)
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--bulma-border, rgba(228, 228, 231, 0.6));
+  background-color: var(--bulma-scheme-main, rgba(255, 255, 255, 0.95));
+  color: var(--bulma-text, #111827);
+  font-family: var(--bulma-family-primary, inherit);
+  animation:
+    slide-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+    auto-dismiss 0.1s linear 3s forwards;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.toast.htmx-swapping {
+  animation: slide-out 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+.toast.is-info, .toast.info, .toast.i {
+  background-color: var(
+    --bulma-info-light,
+    hsl(var(--bulma-info-h, 207), var(--bulma-info-s, 90%), 96%)
+  );
+  border-color: var(
+    --bulma-info-border,
+    hsl(var(--bulma-info-h, 207), var(--bulma-info-s, 90%), 85%)
+  );
+  color: var(
+    --bulma-info-dark,
+    hsl(var(--bulma-info-h, 207), var(--bulma-info-s, 90%), 30%)
+  );
+}
+
+.toast.is-success, .toast.success {
+  background-color: var(
+    --bulma-success-light,
+    hsl(var(--bulma-success-h, 141), var(--bulma-success-s, 71%), 96%)
+  );
+  border-color: var(
+    --bulma-success-border,
+    hsl(var(--bulma-success-h, 141), var(--bulma-success-s, 71%), 85%)
+  );
+  color: var(
+    --bulma-success-dark,
+    hsl(var(--bulma-success-h, 141), var(--bulma-success-s, 71%), 25%)
+  );
+}
+
+.toast.is-danger, .toast.danger, .toast.is-error, .toast.error {
+  background-color: var(
+    --bulma-danger-light,
+    hsl(var(--bulma-danger-h, 348), var(--bulma-danger-s, 86%), 96%)
+  );
+  border-color: var(
+    --bulma-danger-border,
+    hsl(var(--bulma-danger-h, 348), var(--bulma-danger-s, 86%), 85%)
+  );
+  color: var(
+    --bulma-danger-dark,
+    hsl(var(--bulma-danger-h, 348), var(--bulma-danger-s, 86%), 30%)
+  );
+}
+
+.toast .icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.toast .icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.toast summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  opacity: 0.8;
+  user-select: none;
+  transition: opacity 0.15s ease;
+}
+
+.toast summary:hover {
+  opacity: 1;
+}
+
+.toast:hover,
+.toast:has(details[open]) {
+  animation-play-state: running, paused;
+}
+
+.stdout {
+  background-color: black;
+  color: white;
+  font-family: var(
+    --bulma-family-code,
+    var(--bulma-family-monospace, monospace)
+  );
+  font-size: 0.8125rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--bulma-radius, 0.5rem);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.toast .delete {
+  border-radius: 9999px;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateY(-8px) scale(0.96);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes slide-out {
+  from {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%) scale(0.95);
+    opacity: 0;
+  }
+}
+
+@keyframes auto-dismiss {
+  to {
+    opacity: 1;
+  }
+}
+</style>

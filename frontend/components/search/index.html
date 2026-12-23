@@ -1,0 +1,61 @@
+<div class="search-container">
+  <form
+    id="search-form"
+    hx-post="/search"
+    hx-target="#results"
+    hx-trigger="{% if !query.is_empty() %}load, {% endif %}submit"
+    hx-on::before-request="this.querySelector('input[name=query]').classList.add('is-loading'); document.getElementById('center-loader').classList.remove('is-hidden');"
+    hx-on::after-request="this.querySelector('input[name=query]').classList.remove('is-loading'); document.getElementById('center-loader').classList.add('is-hidden');"
+  >
+    <div
+      class="field has-addons"
+      style="width: 80%; margin: 0 auto 2rem auto; display: flex; justify-content: center"
+    >
+      <div class="control is-expanded">
+        <input
+          class="input is-large"
+          type="text"
+          name="query"
+          value="{{ query }}"
+          placeholder="Search or paste URL..."
+        >
+      </div>
+      <div class="control">
+        <button
+          class="button is-large"
+          type="button"
+          hx-get="/settings"
+          hx-target="#settings-modal"
+          hx-swap="outerHTML"
+        >
+          <span class="icon">
+            {% include "icons/settings.svg" %}
+          </span>
+        </button>
+      </div>
+    </div>
+    <div
+      id="center-loader"
+      class="is-hidden"
+      style="margin: 0 auto 2rem auto"
+    >
+      <div
+        class="loader"
+        style="width: 3rem; height: 3rem; margin: 0 auto; border-width: 4px"
+      >
+      </div>
+    </div>
+  </form>
+  <div class="is-centered" id="results"></div>
+  {% if !query.is_empty() %}
+    <script>
+    // Clean '?q=...' from the browser address bar without reloading
+    window.history.replaceState(
+      {},
+      document.title,
+      window.location.pathname,
+    );
+    </script>
+  {% endif %}
+  <div id="settings-modal"></div>
+</div>

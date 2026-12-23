@@ -1,5 +1,6 @@
 /target
 Session.vim
 .env
-static/*
+**/static/*
 .DS_Store
+downloads/

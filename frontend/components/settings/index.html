@@ -3,10 +3,13 @@
   <div class="modal-card">
     <header class="modal-card-head">
       <p class="modal-card-title">Settings</p>
-      <button class="delete"
-              aria-label="close"
-              onclick="document.getElementById('settings-modal').classList.remove('is-active')"
-              hx-trigger="keyup[key=='Esc'] from:body"></button>
+      <button
+        class="delete"
+        aria-label="close"
+        onclick="document.getElementById('settings-modal').classList.remove('is-active')"
+        hx-trigger="keyup[key=='Esc'] from:body"
+      >
+      </button>
     </header>
     <form hx-post="/settings" hx-target="#settings-modal" hx-swap="outerHTML">
       <section class="modal-card-body has-text-left">
@@ -16,12 +19,24 @@
           <div class="control">
             <div class="select is-fullwidth">
               <select name="search_results_count">
-                <option value="5"
-                        {% if settings.search_results_count==5 %}selected{% endif %}>5</option>
-                <option value="10"
-                        {% if settings.search_results_count==10 %}selected{% endif %}>10</option>
-                <option value="20"
-                        {% if settings.search_results_count==20 %}selected{% endif %}>20</option>
+                <option
+                  value="5"
+                  {% if settings.search_results_count==5 %}selected{% endif %}
+                >
+                  5
+                </option>
+                <option
+                  value="10"
+                  {% if settings.search_results_count==10 %}selected{% endif %}
+                >
+                  10
+                </option>
+                <option
+                  value="20"
+                  {% if settings.search_results_count==20 %}selected{% endif %}
+                >
+                  20
+                </option>
               </select>
             </div>
           </div>
@@ -34,9 +49,13 @@
       </section>
       <footer class="modal-card-foot">
         <button type="submit" class="button is-success">Save changes</button>
-        <button type="button"
-                class="button"
-                onclick="document.getElementById('settings-modal').classList.remove('is-active')">Cancel</button>
+        <button
+          type="button"
+          class="button"
+          onclick="document.getElementById('settings-modal').classList.remove('is-active')"
+        >
+          Cancel
+        </button>
       </footer>
     </form>
   </div>

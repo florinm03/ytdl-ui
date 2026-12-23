@@ -4,7 +4,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: "send-to-downloader",
     title: "Send link to Downloader",
-    contexts: ["page", "link"]
+    contexts: ["page", "link"],
   });
 });
 

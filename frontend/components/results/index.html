@@ -1,0 +1,59 @@
+{% for r in results %}
+  <div class="columns card is-centered" style="width: 66%; margin: 1rem auto">
+    <div class="column card-image">
+      <img src="{{ r.thumbnail }}" alt="Thumbnail" />
+    </div>
+    <div class="column">
+      <h1 class="title link is-5">
+        <a href="{{ r.url() }}" target="_blank" rel="noopener noreferrer">{{
+          r.title()
+        }}</a>
+      </h1>
+      <p class="subtitle is-6">
+        {{ r.formatted_views() }} - {{ r.duration() }}
+      </p>
+      <p class="subtitle is-6">{{ r.uploader() }}</p>
+    </div>
+    <div class="column is-flex is-align-items-center is-justify-content-center">
+      <button
+        class="button"
+        hx-post="/download"
+        hx-swap="none"
+        hx-vals='{"url": "{{ r.url() }}"}'
+        hx-indicator="this"
+      >
+        Download
+      </button>
+    </div>
+  </div>
+{% else %}
+  <p>No results found.</p>
+{% endfor %}
+<style>
+.button.htmx-request {
+  color: transparent !important;
+  pointer-events: none;
+  position: relative;
+}
+.button.htmx-request::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.5em);
+  left: calc(50% - 0.5em);
+  width: 1em;
+  height: 1em;
+  border: 2px solid transparent;
+  border-radius: 290486px;
+  border-right-color: #fff;
+  border-top-color: #fff;
+  animation: spinAround 500ms infinite linear;
+}
+@keyframes spinAround {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(359deg);
+  }
+}
+</style>
