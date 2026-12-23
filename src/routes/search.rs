@@ -1,4 +1,5 @@
 use crate::AppState;
+use crate::error::AppError;
 use crate::models::{SearchInput, SearchResult};
 use crate::templates::ResultsTemplate;
 use askama::Template;
@@ -9,10 +10,18 @@ use axum::{
 use log::info;
 use tokio::process::Command;
 
-pub async fn search(State(state): State<AppState>, Form(form): Form<SearchInput>) -> Html<String> {
+pub async fn search(
+    State(state): State<AppState>,
+    Form(form): Form<SearchInput>,
+) -> Result<Html<String>, AppError> {
     info!("Search input:{} ", form.query.clone());
 
-    let results_count = state.settings.read().unwrap().search_results_count;
+    let results_count = state
+        .settings
+        .read()
+        .map_err(|_| AppError::Lock)?
+        .search_results_count;
+
     let search_input = if form.query.contains("youtube.com") || form.query.contains("youtu.be") {
         info!("youtube.com link entered.");
         form.query.clone()
@@ -23,10 +32,10 @@ pub async fn search(State(state): State<AppState>, Form(form): Form<SearchInput>
     let search = Command::new("yt-dlp")
         .args(&["--dump-json", &search_input])
         .output()
-        .await
-        .unwrap();
+        .await?;
 
     let stdout_str = String::from_utf8_lossy(&search.stdout);
+
     let results: Vec<SearchResult> = stdout_str
         .lines()
         .filter(|l| !l.trim().is_empty())
@@ -39,5 +48,5 @@ pub async fn search(State(state): State<AppState>, Form(form): Form<SearchInput>
         .collect();
 
     let template = ResultsTemplate { results };
-    Html(template.render().unwrap())
+    Ok(Html(template.render()?))
 }

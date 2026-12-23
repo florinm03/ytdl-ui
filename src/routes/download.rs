@@ -1,12 +1,15 @@
-use crate::AppState;
 use crate::models::DownloadRequest;
 use crate::routes::events::send_toast;
+use crate::{AppState, error::AppError};
 use axum::extract::{Form, State};
 use log::{debug, error, info};
 use std::time::Instant;
 use tokio::process::Command;
 
-pub async fn download(state: State<AppState>, Form(form): Form<DownloadRequest>) {
+pub async fn download(
+    state: State<AppState>,
+    Form(form): Form<DownloadRequest>,
+) -> Result<(), AppError> {
     let start = Instant::now();
     let url = form.url;
     debug!("Downloading this url: {}", url);
@@ -33,8 +36,7 @@ pub async fn download(state: State<AppState>, Form(form): Form<DownloadRequest>)
             "--add-metadata",
         ])
         .output()
-        .await
-        .unwrap();
+        .await?;
 
     let stdout = String::from_utf8_lossy(&download.stdout);
     debug!("{}", stdout);
@@ -55,6 +57,8 @@ pub async fn download(state: State<AppState>, Form(form): Form<DownloadRequest>)
     tokio::spawn(async move {
         post_install(&state_clone).await;
     });
+
+    Ok(())
 }
 
 async fn post_install(state: &AppState) {

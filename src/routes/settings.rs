@@ -1,6 +1,6 @@
-use crate::AppState;
 use crate::models::Settings;
 use crate::templates::SettingsTemplate;
+use crate::{AppState, error::AppError};
 use askama::Template;
 use axum::{
     extract::{Form, State},
@@ -8,24 +8,24 @@ use axum::{
 };
 use log::debug;
 
-pub async fn get_settings(State(state): State<AppState>) -> Html<String> {
-    let current_settings = state.settings.read().unwrap().clone();
+pub async fn get_settings(State(state): State<AppState>) -> Result<Html<String>, AppError> {
+    let current_settings = state.settings.read().map_err(|_| AppError::Lock)?.clone();
 
     let template = SettingsTemplate {
         settings: current_settings,
     };
 
-    Html(template.render().unwrap())
+    Ok(Html(template.render()?))
 }
 
 pub async fn save_settings(
     State(state): State<AppState>,
     Form(form): Form<Settings>,
-) -> Html<&'static str> {
-    let mut settings = state.settings.write().unwrap();
+) -> Result<Html<&'static str>, AppError> {
+    let mut settings = state.settings.write().map_err(|_| AppError::Lock)?;
     settings.search_results_count = form.search_results_count;
 
     debug!("Updated setting: {}", settings.search_results_count);
     // empty div, otherwise it won't close :/
-    Html(r#"<div id="settings-modal"></div>"#)
+    Ok(Html(r#"<div id="settings-modal"></div>"#))
 }
