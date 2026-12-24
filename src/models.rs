@@ -27,7 +27,10 @@ pub struct SearchResult {
 
 #[derive(Deserialize)]
 pub struct DownloadRequest {
+    #[serde(default)]
     pub url: String,
+    #[serde(default)]
+    pub urls: String,
 }
 
 impl SearchResult {

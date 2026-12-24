@@ -61,6 +61,34 @@ pub async fn download(
     Ok(())
 }
 
+pub async fn download_all(
+    state: State<AppState>,
+    Form(form): Form<DownloadRequest>,
+) -> Result<(), AppError> {
+    info!("running download all");
+    let urls: Vec<String> = form
+        .urls
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+        .collect();
+
+    tokio::spawn(async move {
+        for url in urls {
+            let req = DownloadRequest {
+                url,
+                urls: String::new(),
+            };
+            if let Err(e) = download(state.clone(), Form(req)).await {
+                error!("download failed: {e:?}");
+            }
+        }
+    });
+
+    Ok(())
+}
+
 async fn post_install(state: &AppState) {
     let Some(path_script) = &state.config.post_install_script else {
         info!("No POST_INSTALL_SCRIPT configured, skipping.");

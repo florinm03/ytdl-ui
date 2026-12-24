@@ -22,8 +22,14 @@ pub async fn search(
         .map_err(|_| AppError::Lock)?
         .search_results_count;
 
+    let mut is_collection = false;
+
     let search_input = if form.query.contains("youtube.com") || form.query.contains("youtu.be") {
         info!("youtube.com link entered.");
+        if form.query.contains("/album/") || form.query.contains("playlist?list=") {
+            info!("collection detected");
+            is_collection = true;
+        }
         form.query.clone()
     } else {
         format!("ytsearch{}:{}", results_count, form.query)
@@ -53,6 +59,9 @@ pub async fn search(
         })
         .collect();
 
-    let template = ResultsTemplate { results };
+    let template = ResultsTemplate {
+        results,
+        is_collection,
+    };
     Ok(Html(template.render()?))
 }

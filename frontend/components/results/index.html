@@ -1,3 +1,27 @@
+{% if is_collection %}
+  {% if let Some(first) = results.first() %}
+    <div class="card is-centered" style="width: 66%; margin: 1rem auto">
+      <div class="column card-image">
+        <img src="{{ first.thumbnail }}" alt="Thumbnail" />
+      </div>
+      <div class="column">
+        <h1 class="title link is-5">Collection Found</h1>
+      </div>
+      <div class="column is-flex is-align-items-center is-justify-content-center">
+        <button
+          class="button"
+          hx-post="/download_all"
+          hx-swap="none"
+          hx-vals='{"urls": "{% for r in results %}{{ r.url() }}{% if !loop.last %},{% endif %}{% endfor %}"}'
+          hx-indicator="this"
+        >
+          Download All
+        </button>
+      </div>
+    </div>
+  {% endif %}
+{% endif %}
+
 {% for r in results %}
   <div class="columns card is-centered" style="width: 66%; margin: 1rem auto">
     <div class="column card-image">

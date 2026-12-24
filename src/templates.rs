@@ -5,6 +5,7 @@ use askama::Template;
 #[template(path = "components/results/index.html")]
 pub struct ResultsTemplate {
     pub results: Vec<SearchResult>,
+    pub is_collection: bool,
 }
 
 #[derive(Template)]
