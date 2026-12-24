@@ -30,7 +30,13 @@ pub async fn search(
     };
 
     let search = Command::new("yt-dlp")
-        .args(&["--dump-json", &search_input])
+        .args(&[
+            "-s",
+            "--flat-playlist",
+            "--print",
+            "%(.{id,title,webpage_url,uploader,duration,view_count,thumbnail})j",
+            &search_input,
+        ])
         .output()
         .await?;
 
